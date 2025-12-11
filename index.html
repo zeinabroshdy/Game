@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>لعبة تفاعلية جذابة</title>
+<style>
+  :root{
+    --bg1:#071026; --bg2:#0b1228;
+    --card:#07122a99; --glass: rgba(255,255,255,0.03);
+    --accent1:#7c3aed; --accent2:#06b6d4;
+    --text:#e6eef8; --muted:#9fb0c7;
+    --success:#10b981; --danger:#ef4444;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;color:var(--text);
+    background:
+      radial-gradient(800px 400px at 10% 10%, rgba(124,58,237,0.12), transparent),
+      linear-gradient(180deg,var(--bg1) 0%, var(--bg2) 100%);
+    -webkit-font-smoothing:antialiased;}
+  .wrap{min-height:100%;display:flex;align-items:center;justify-content:center;padding:22px;}
+  .card{width:100%;max-width:820px;border-radius:16px;padding:20px;background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(255,255,255,0.01));
+    box-shadow:0 12px 40px rgba(2,6,23,0.6);border:1px solid rgba(255,255,255,0.03);}
+  header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+  .brand{display:flex;align-items:center;gap:12px}
+  .logo{width:60px;height:60px;border-radius:12px;display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(135deg,var(--accent1),var(--accent2));font-weight:800;color:white;font-size:20px;box-shadow:0 8px 28px rgba(7,18,36,0.6)}
+  h1{margin:0;font-size:20px}
+  p.lead{margin:0;color:var(--muted);font-size:13px}
+
+  main{margin-top:18px}
+  .start-screen{display:flex;flex-direction:column;align-items:center;gap:14px;padding:30px 10px}
+  .btn{
+    padding:12px 18px;border-radius:12px;border:0;background:linear-gradient(90deg,var(--accent1),var(--accent2));
+    color:white;font-weight:700;font-size:16px;cursor:pointer;box-shadow:0 8px 26px rgba(124,58,237,0.14);
+  }
+  .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--text);font-weight:600}
+  .controls{display:flex;gap:10px;flex-wrap:wrap}
+  .game-area {display:none;flex-direction:column;gap:12px}
+  .question-card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); padding:16px;border-radius:12px;
+    border:1px solid rgba(255,255,255,0.03)}
+  h2 {margin:0 0 10px 0;font-size:18px;color:white}
+  .opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .opt{
+    padding:14px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);background:rgba(255,255,255,0.02);
+    cursor:pointer;font-size:16px;color:var(--text);box-shadow:0 6px 18px rgba(2,6,23,0.45);touch-action:manipulation;
+  }
+  .opt.correct{background:linear-gradient(90deg, rgba(16,185,129,0.12), rgba(16,185,129,0.06));border-color:rgba(16,185,129,0.25);color:var(--success)}
+  .opt.wrong{background:linear-gradient(90deg, rgba(239,68,68,0.08), rgba(239,68,68,0.04));border-color:rgba(239,68,68,0.22);color:var(--danger)}
+  .progress{height:10px;background:rgba(255,255,255,0.03);border-radius:999px;overflow:hidden;margin-top:8px}
+  .progress > i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent1),var(--accent2));transition:width 450ms ease}
+  .footer{display:flex;justify-content:space-between;align-items:center;margin-top:8px;color:var(--muted);font-size:13px}
+  .small{font-size:12px;color:var(--muted)}
+  .center{display:flex;justify-content:center;align-items:center}
+  .settings{margin-top:14px;display:flex;gap:10px;flex-wrap:wrap}
+  .card-panel{padding:12px;border-radius:12px;background:rgba(255,255,255,0.015);border:1px solid rgba(255,255,255,0.02)}
+  /* add question form */
+  form.addQ{display:flex;flex-direction:column;gap:10px}
+  input[type="text"], textarea, select{width:100%;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:var(--text)}
+  label{font-size:13px;color:var(--muted)}
+  .row{display:flex;gap:8px}
+  .row .col{flex:1}
+  .topbar{display:flex;gap:10px;align-items:center}
+  /* responsive */
+  @media (max-width:560px){
+    .opts{grid-template-columns:1fr}
+    .brand h1{font-size:16px}
+    .logo{width:52px;height:52px}
+  }
+  /* confetti pieces */
+  .confetti-piece{position:fixed;left:50%;top:0;width:10px;height:16px;border-radius:2px;opacity:0.95;transform-origin:center;pointer-events:none;z-index:9999}
+  @keyframes fall {0%{transform:translateY(-10vh) rotate(0deg)}100%{transform:translateY(110vh) rotate(720deg)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card" role="application" aria-label="لعبة تفاعلية">
+    <header>
+      <div class="brand">
+        <div class="logo">🎲</div>
+        <div>
+          <h1>لعبة الأسئلة الممتعة</h1>
+          <p class="lead">اختاري فئة وأجيبي — تقدّم محفوظ على جهازك</p>
+        </div>
+      </div>
+      <div class="topbar">
+        <button class="btn ghost" id="openAdd">➕ إضافة سؤال</button>
+        <button class="btn ghost" id="clearBtn">🗑️ مسح الأسئلة المضافة</button>
+      </div>
+    </header>
+
+    <main>
+      <!-- شاشة البداية -->
+      <section class="start-screen" id="startScreen">
+        <div style="max-width:640px;text-align:center">
+          <h2 style="color:white">هل أنت جاهز؟</h2>
+          <p class="small">اللعبة تحتوي على أسئلة اختيار متعدد و صح/خطأ. اضغط ابدأ للانطلاق — جربي إضافة أسئلة جديدة أيضاً!</p>
+        </div>
+        <div class="controls">
+          <button class="btn" id="startBtn">ابدأ اللعب</button>
+          <button class="btn ghost" id="howBtn">كيف ألعب؟</button>
+        </div>
+      </section>
+
+      <!-- منطقة اللعبة -->
+      <section class="game-area" id="gameArea" aria-hidden="true">
+        <div class="question-card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <div id="qIndex" class="small">السؤال 1 من 14</div>
+              <h2 id="qText">نص السؤال</h2>
+            </div>
+            <div style="text-align:center">
+              <div class="small">النقاط</div>
+              <div id="score" style="font-weight:800;color:white">0</div>
+            </div>
+          </div>
+
+          <div class="progress" aria-hidden="true" style="margin-top:10px">
+            <i id="bar"></i>
+          </div>
+
+          <div class="opts" id="opts"></div>
+        </div>
+
+        <div class="footer">
+          <div class="small">اضغطي على الإجابة — التصفيق عند الإجابة الصحيحة</div>
+          <div>
+            <button class="btn ghost" id="prevBtn">السابق</button>
+            <button class="btn ghost" id="nextBtn">تخطي</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- إضافة سؤال -->
+      <section style="margin-top:14px" id="addPanel" class="card-panel" hidden>
+        <h3 style="margin:0 0 8px 0">إضافة سؤال جديد</h3>
+        <form class="addQ" id="addForm">
+          <label>نوع السؤال</label>
+          <select id="qType">
+            <option value="mc">اختيار متعدد</option>
+            <option value="tf">صح / خطأ</option>
+          </select>
+
+          <label>نص السؤال</label>
+          <input id="qTextInput" type="text" placeholder="اكتب السؤال هنا..." required>
+
+          <div id="mcOptions">
+            <label>الخيارات (ضع كل خيار في حقل منفصل)</label>
+            <div class="row">
+              <input class="col" id="opt1" type="text" placeholder="خيار 1" required>
+              <input class="col" id="opt2" type="text" placeholder="خيار 2" required>
+            </div>
+            <div class="row">
+              <input class="col" id="opt3" type="text" placeholder="خيار 3">
+              <input class="col" id="opt4" type="text" placeholder="خيار 4">
+            </div>
+            <label>الإجابة الصحيحة (نص مطابق لأحد الخيارات)</label>
+            <input id="correctMC" type="text" placeholder="اكتب نفس النص الموجود في أحد الخيارات" required>
+          </div>
+
+          <div id="tfOptions" hidden>
+            <label>الإجابة الصحيحة</label>
+            <select id="correctTF">
+              <option value="صح">صح</option>
+              <option value="خطأ">خطأ</option>
+            </select>
+          </div>
+
+          <div style="display:flex;gap:8px">
+            <button class="btn" type="submit">إضافة</button>
+            <button class="btn ghost" type="button" id="cancelAdd">إلغاء</button>
+          </div>
+        </form>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<!-- صوت التصفيق -->
+<audio id="clap" preload="auto" playsinline>
+  <source src="https://www.soundjay.com/human/sounds/applause-8.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+/* ======= بيانات الأسئلة الافتراضية ======= */
+const defaultQuestions = [
+  { q: "ما هو أكبر كوكب في المجموعة الشمسية؟", options:["الأرض","زحل","المشتري","نبتون"], answer:"المشتري" },
+  { q: "كم عدد أيام السنة؟", options:["360","365","370","355"], answer:"365" },
+  { q: "من هو مخترع الهاتف؟", options:["إديسون","غراهام بل","نيوتن","أينشتاين"], answer:"غراهام بل" },
+  { q: "ما لون الدم داخل جسم الإنسان؟", options:["أزرق","أحمر","أخضر","أصفر"], answer:"أحمر" },
+  { q: "أطول نهر في العالم هو؟", options:["النيل","الأمازون","اليانغتسي","الدانوب"], answer:"الأمازون" },
+  { q: "عدد قارات العالم؟", options:["5","6","7","8"], answer:"7" },
+  { q: "أكبر دولة عربية مساحة؟", options:["السعودية","السودان","الجزائر","مصر"], answer:"الجزائر" },
+
+  { q: "الشمس أصغر من الأرض.", options:["صح","خطأ"], answer:"خطأ" },
+  { q: "القطة من الثدييات.", options:["صح","خطأ"], answer:"صح" },
+  { q: "الصوت ينتقل في الفراغ.", options:["صح","خطأ"], answer:"خطأ" },
+  { q: "الماء يغلي عند 100 درجة.", options:["صح","خطأ"], answer:"صح" },
+  { q: "الذهب معدن.", options:["صح","خطأ"], answer:"صح" },
+  { q: "عدد الساعات في اليوم 20 ساعة.", options:["صح","خطأ"], answer:"خطأ" },
+  { q: "الريح مادة.", options:["صح","خطأ"], answer:"صح" }
+];
+
+let questions = loadQuestions(); // from localStorage or default
+let idx = 0, score = 0;
+const startScreen = document.getElementById('startScreen');
+const startBtn = document.getElementById('startBtn');
+const howBtn = document.getElementById('howBtn');
+const gameArea = document.getElementById('gameArea');
+const qIndex = document.getElementById('qIndex');
+const qText = document.getElementById('qText');
+const opts = document.getElementById('opts');
+const bar = document.getElementById('bar');
+const scoreEl = document.getElementById('score');
+const clap = document.getElementById('clap');
+const openAdd = document.getElementById('openAdd');
+const addPanel = document.getElementById('addPanel');
+const addForm = document.getElementById('addForm');
+const qType = document.getElementById('qType');
+const mcOptions = document.getElementById('mcOptions');
+const tfOptions = document.getElementById('tfOptions');
+const clearBtn = document.getElementById('clearBtn');
+const prevBtn = document.getElementById('prevBtn');
+const nextBtn = document.getElementById('nextBtn');
+const cancelAdd = document.getElementById('cancelAdd');
+
+/* ===== helpers ===== */
+function saveQuestions(){
+  try { localStorage.setItem('quiz_questions_v1', JSON.stringify(questions)); }
+  catch(e){ console.warn('حفظ غير متاح', e); }
+}
+function loadQuestions(){
+  try {
+    const raw = localStorage.getItem('quiz_questions_v1');
+    if(raw) return JSON.parse(raw);
+  } catch(e){ console.warn(e); }
+  return defaultQuestions.slice();
+}
+
+/* ===== UI flow ===== */
+startBtn.addEventListener('click', ()=>{
+  startScreen.style.display = 'none';
+  gameArea.style.display = 'flex';
+  idx = 0; score = 0;
+  renderQuestion();
+});
+
+howBtn.addEventListener('click', ()=>{
+  alert('طريقة اللعب: اضغط على الخيار الذي تراه صحيحًا. ستسمع تصفيقًا عند الإجابة الصحيحة. يمكنك إضافة أسئلة جديدة من زر "إضافة سؤال".');
+});
+
+openAdd.addEventListener('click', ()=> {
+  addPanel.hidden = !addPanel.hidden;
+  if(!addPanel.hidden) window.scrollTo({top:document.body.scrollHeight, behavior:'smooth'});
+});
+
+clearBtn.addEventListener('click', ()=>{
+  if(confirm('هل تريد مسح الأسئلة المضافة والعودة للإعداد الافتراضي؟')) {
+    localStorage.removeItem('quiz_questions_v1');
+    questions = defaultQuestions.slice();
+    saveQuestions();
+    alert('تمت إعادة الأسئلة الافتراضية');
+  }
+});
+
+/* add question form behavior */
+qType.addEventListener('change', ()=>{
+  if(qType.value === 'mc'){ mcOptions.hidden = false; tfOptions.hidden = true; }
+  else { mcOptions.hidden = true; tfOptions.hidden = false; }
+});
+cancelAdd.addEventListener('click', ()=> addPanel.hidden = true);
+
+addForm.addEventListener('submit', (e)=>{
+  e.preventDefault();
+  const text = document.getElementById('qTextInput').value.trim();
+  if(!text){ alert('اكتب السؤال'); return; }
+  if(qType.value === 'mc'){
+    const a1 = document.getElementById('opt1').value.trim();
+    const a2 = document.getElementById('opt2').value.trim();
+    const a3 = document.getElementById('opt3').value.trim();
+    const a4 = document.getElementById('opt4').value.trim();
+    const correct = document.getElementById('correctMC').value.trim();
+    const optsArr = [a1,a2].concat(a3? [a3] : [], a4? [a4] : []).filter(Boolean);
+    if(optsArr.length < 2){ alert('أدخل خيارين على الأقل'); return; }
+    if(!optsArr.includes(correct)){ alert('الإجابة الصحيحة يجب أن تطابق أحد الخيارات'); return; }
+    questions.push({ q: text, options: optsArr, answer: correct });
+  } else {
+    const correctTF = document.getElementById('correctTF').value;
+    questions.push({ q: text, options: ['صح','خطأ'], answer: correctTF });
+  }
+  saveQuestions();
+  addForm.reset();
+  qType.value = 'mc'; qType.dispatchEvent(new Event('change'));
+  addPanel.hidden = true;
+  alert('تمت إضافة السؤال. شغّل اللعبة وجرّبه!');
+});
+
+/* render question */
+function renderQuestion(){
+  const total = questions.length;
+  if(idx >= total) {
+    endGame();
+    return;
+  }
+  const item = questions[idx];
+  qIndex.textContent = `السؤال ${idx+1} من ${total}`;
+  qText.textContent = item.q;
+  scoreEl.textContent = score;
+  bar.style.width = Math.round((idx/total)*100) + '%';
+
+  // build options
+  opts.innerHTML = '';
+  item.options.forEach(optText=>{
+    const b = document.createElement('button');
+    b.className = 'opt';
+    b.textContent = optText;
+    b.addEventListener('click', ()=> handlePick(b, optText, item.answer));
+    opts.appendChild(b);
+  });
+}
+
+/* handle pick */
+function handlePick(btn, picked, correct){
+  // disable
+  Array.from(document.querySelectorAll('.opt')).forEach(x=>x.disabled=true);
+  if(picked === correct){
+    btn.classList.add('correct'); score++;
+    safePlayClap(); spawnConfetti(16);
+  } else {
+    btn.classList.add('wrong');
+    // highlight correct
+    Array.from(document.querySelectorAll('.opt')).forEach(b=>{
+      if(b.textContent === correct) b.classList.add('correct');
+    });
+  }
+  // next
+  setTimeout(()=> { idx++; renderQuestion(); }, 800);
+}
+
+function endGame(){
+  const total = questions.length;
+  bar.style.width = '100%';
+  opts.innerHTML = '';
+  const wrap = document.createElement('div');
+  wrap.className = 'center';
+  wrap.style.marginTop = '12px';
+  wrap.innerHTML = `<div style="text-align:center">
+    <h2>انتهت اللعبة 🎉</h2>
+    <p class="small">نتيجتك: <strong style="color:white">${score}</strong> من ${total}</p>
+    <div style="margin-top:10px;display:flex;gap:8px;justify-content:center">
+      <button class="btn" id="replay">إعادة اللعب</button>
+      <button class="btn ghost" id="toStart">العودة للبداية</button>
+    </div>
+  </div>`;
+  opts.appendChild(wrap);
+  document.getElementById('replay').addEventListener('click', ()=> { idx=0; score=0; renderQuestion(); });
+  document.getElementById('toStart').addEventListener('click', ()=> {
+    gameArea.style.display = 'none'; startScreen.style.display = 'flex'; idx=0; score=0;
+  });
+  // final clap if perfect
+  if(score === total){ safePlayClap(); spawnConfetti(40); }
+}
+
+/* extra controls */
+prevBtn.addEventListener('click', ()=> {
+  if(idx>0){ idx--; renderQuestion(); }
+});
+nextBtn.addEventListener('click', ()=> {
+  idx++; if(idx >= questions.length) endGame(); else renderQuestion();
+});
+
+/* audio safe play for iOS */
+function safePlayClap(){
+  try{ clap.currentTime = 0; clap.play(); } catch(e){ console.warn('Audio blocked', e); }
+}
+
+/* confetti */
+function spawnConfetti(n){
+  for(let i=0;i<n;i++){
+    const el = document.createElement('div');
+    el.className = 'confetti-piece';
+    el.style.left = (Math.random()*100) + '%';
+    el.style.background = randomColor();
+    el.style.width = (6 + Math.random()*10) + 'px';
+    el.style.height = (10 + Math.random()*18) + 'px';
+    el.style.transform = `translateY(-20vh) rotate(${Math.random()*360}deg)`;
+    const dur = 2000 + Math.random()*2000;
+    el.style.animation = `fall ${dur}ms linear forwards`;
+    document.body.appendChild(el);
+    setTimeout(()=> el.remove(), dur + 100);
+  }
+}
+function randomColor(){ const cols=['#7c3aed','#06b6d4','#f97316','#ef4444','#f59e0b','#10b981','#ec4899']; return cols[(Math.random()*cols.length)|0]; }
+
+/* keyboard: numbers map to options when present (1..4) */
+document.addEventListener('keydown',(e)=>{
+  const visibleOpts = Array.from(document.querySelectorAll('.opt')).filter(b=>!b.disabled);
+  if(!visibleOpts.length) return;
+  if(e.key >= '1' && e.key <= '4'){
+    const k = parseInt(e.key)-1;
+    if(visibleOpts[k]) visibleOpts[k].click();
+  }
+});
+
+/* init */
+function init(){
+  // if questions changed in storage, reload
+  questions = loadQuestions();
+  // start screen visible by default
+  startScreen.style.display = 'flex';
+  gameArea.style.display = 'none';
+}
+init();
+</script>
+</body>
+</html>
